@@ -31,7 +31,7 @@ def test_create_resume(client, auth_headers):
     data = res.json()
     assert data["title"] == "My Test Resume"
     assert data["template"] == "modern"
-    return data["id"]
+    assert data["id"]
 
 
 def test_list_resumes(client, auth_headers):

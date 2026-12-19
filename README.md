@@ -1,3 +1,31 @@
+# CareerForge Studio v2
+
+[Live frontend](https://aicte-batch-1-resume-builder.vercel.app/studio/index.html) · [Classic workspace](https://aicte-batch-1-resume-builder.vercel.app/classic)
+
+Studio is a local-first redesign built into the existing React/Vite project. The root now opens the Studio. The previous pages remain available under /classic and the original dashboard routes. Guest mode needs no account or API key. The resume editor offers three ATS-friendly print templates, live 3D preview, multiple documents, text PDF and JSON export; transparent readiness checks and recognized-skill matching; factual cover-letter drafts; interview practice; HTML portfolio export; and a configurable career roadmap.
+
+The existing FastAPI backend supports authentication, refresh, account resume CRUD, PDF extraction and analysis, and server PDF rendering. Studio account mode explicitly synchronizes local drafts to those existing endpoints. /api/studio/ai-coach is optional, authenticated and confirmation-gated; it sends only summary, skills and target role to the configured Groq provider. It is unavailable without a configured key. Guest features use local rules, not a live LLM. ATS readiness/matching measures content coverage, not employer decisions.
+
+## Run locally
+From the repository root:
+```sh
+cd backend
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt pytest
+export DATABASE_URL=sqlite:///./careerforge.db
+export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+uvicorn app.main:app --port 8000
+```
+Open http://localhost:8000/studio/index.html . The full repository is needed for this combined local server. Or start the existing Vite frontend with npm ci --legacy-peer-deps and npm run dev, and retain the backend on port 8000.
+
+Tests: `cd backend && DATABASE_URL=sqlite:///:memory: python -m pytest tests -q` and `node frontend/public/studio/test-core.mjs`. CI fails on failed tests and builds. Existing deployment hooks are invoked only if configured.
+
+## Limitations
+PDF download in guest mode uses Helvetica with ASCII transliteration. Browser Print / Save as PDF preserves the available Unicode fonts. The server uses ReportLab standard fonts. Local drafts stay on this device; cloud data is saved only after explicit sign-in and sync. Do not include private details in optional AI requests. The original account reset/OAuth/email and other legacy provider workflows require deployment configuration and were not exercised against production accounts.
+
+## Original project documentation (historical)
+
 # CareerForge AI 🚀
 
 > AI-powered Resume Builder, ATS Analyzer, Cover Letter Generator, Portfolio Creator & Interview Prep Platform

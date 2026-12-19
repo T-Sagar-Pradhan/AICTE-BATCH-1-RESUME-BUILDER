@@ -74,7 +74,7 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
     except Exception:
         pass  # Email failure should never block registration
 
-    logger.info("New user registered", user_id=str(user.id), email=user.email)
+    logger.info("New user registered", user_id=str(user.id))
     return create_user_tokens(user)
 
 

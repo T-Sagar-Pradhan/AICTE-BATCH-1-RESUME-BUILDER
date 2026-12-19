@@ -1,4 +1,5 @@
 import pytest
+import uuid
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -8,7 +9,7 @@ from app.main import app
 from app.database import Base, get_db
 
 # In-memory SQLite for tests
-SQLITE_URL = "sqlite:///./test.db"
+SQLITE_URL = "sqlite:///:memory:"
 
 engine = create_engine(
     SQLITE_URL,
@@ -46,8 +47,9 @@ def auth_headers(client):
     """Create a test user and return auth headers."""
     res = client.post("/api/auth/register", json={
         "fullname": "Test User",
-        "email": "test@careerforge.ai",
+        "email": f"test-{uuid.uuid4().hex}@example.com",
         "password": "TestPass123"
     })
-    token = res.json().get("access_token", "")
+    assert res.status_code == 201, res.text
+    token = res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}

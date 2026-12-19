@@ -35,7 +35,7 @@ async def create_resume(
 ):
     resume = Resume(
         user_id=current_user.id,
-        **data.dict()
+        **data.model_dump()
     )
     db.add(resume)
     db.commit()
@@ -67,7 +67,7 @@ async def update_resume(
 ):
     resume = _get_user_resume(db, resume_id, current_user.id)
 
-    for field, value in data.dict(exclude_none=True).items():
+    for field, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
         setattr(resume, field, value)
 
     db.commit()
@@ -165,9 +165,7 @@ async def download_resume_pdf(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={
-            "Content-Disposition": f'attachment; filename="{resume.title}.pdf"'
-        }
+        headers={"Content-Disposition": "attachment; filename=resume.pdf"}
     )
 
 

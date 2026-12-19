@@ -19,7 +19,7 @@ from app.routes import (
     portfolio, interview, chat, dashboard,
     templates, subscription
 )
-from app.routes import ai_extras
+from app.routes import ai_extras, studio
 
 # Configure structlog
 structlog.configure(
@@ -99,6 +99,7 @@ async def general_exception_handler(request: Request, exc: Exception):
 # CORS
 import json as _json
 _origins = _json.loads(settings.ALLOWED_ORIGINS) if isinstance(settings.ALLOWED_ORIGINS, str) else settings.ALLOWED_ORIGINS
+_origins = list(dict.fromkeys([*_origins, "https://aicte-batch-1-resume-builder.vercel.app"]))
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_origins,
@@ -124,6 +125,7 @@ app.include_router(dashboard.router)
 app.include_router(templates.router)
 app.include_router(subscription.router)
 app.include_router(ai_extras.router)
+app.include_router(studio.router)
 
 
 @app.on_event("startup")
@@ -146,3 +148,11 @@ async def root():
 @app.get("/health", tags=["Health"])
 async def health_check():
     return {"status": "healthy", "version": settings.APP_VERSION}
+
+
+# Local same-origin Studio preview when the full repository is available.
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+_studio_dir = Path(__file__).resolve().parents[2] / "frontend" / "public" / "studio"
+if _studio_dir.is_dir():
+    app.mount("/studio", StaticFiles(directory=_studio_dir, html=True), name="studio")
