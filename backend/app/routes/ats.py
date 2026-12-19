@@ -29,7 +29,9 @@ async def analyze_resume(
     if file.size and file.size > 10 * 1024 * 1024:  # 10MB limit
         raise HTTPException(status_code=400, detail="File size must be under 10MB")
 
-    content = await file.read()
+    content = await file.read(10 * 1024 * 1024 + 1)
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File size must be under 10MB")
     extracted_text = extract_text_from_pdf(content)
 
     if not extracted_text.strip():

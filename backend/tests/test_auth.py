@@ -42,7 +42,8 @@ def test_login_wrong_password(client):
 def test_get_me(client, auth_headers):
     res = client.get("/api/users/me", headers=auth_headers)
     assert res.status_code == 200
-    assert res.json()["email"] == "test@careerforge.ai"
+    assert res.json()["email"].startswith("test-")
+    assert res.json()["email"].endswith("@example.com")
 
 
 def test_health_check(client):

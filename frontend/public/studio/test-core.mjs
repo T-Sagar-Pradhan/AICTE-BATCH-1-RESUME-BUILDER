@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {empty,normalize,readiness,compare,letter,pdf,portfolio,questions,feedback} from './core.mjs';
+const r=normalize({title:'Test',personal_details:{name:'Alex Example',email:'alex@example.com'},skills:['Python','SQL','Git'],summary:'I am learning software delivery and writing tests with Python.',education:[{institution:'Example University',degree:'B.Tech'}],projects:[{name:'Study app',description:'Built a prototype.',technologies:['Python']}]});
+assert.equal(readiness(r).score,90);
+const match=compare(r,'Required: Python, SQL and Kubernetes.');assert.equal(match.score,67);assert.deepEqual(match.missing,['Kubernetes']);
+assert.equal(compare(r,'JavaScript, SQL').score,50);
+assert(!letter(r,'Example Co','Engineer','').includes('Kubernetes'));
+assert(pdf(r).startsWith('%PDF-1.4'));
+assert(!portfolio({...r,personal_details:{name:'<script>alert(1)</script>',email:'secret@example.com'}},'dark').includes('<script>'));
+assert.equal(questions(r,'AI engineer','mixed').length,7);
+assert.equal(feedback('I tested this because it might fail.').length,4);
+console.log('CareerForge core checks passed');

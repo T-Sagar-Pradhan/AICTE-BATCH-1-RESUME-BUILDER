@@ -2,6 +2,7 @@
 AI module - Uses OpenAI ChatGPT for all AI features.
 """
 import openai
+from fastapi import HTTPException
 from app.config import settings
 import structlog
 import json
@@ -9,10 +10,6 @@ import re
 
 logger = structlog.get_logger()
 
-client = openai.OpenAI(
-    api_key=settings.GROQ_API_KEY,
-    base_url="https://api.groq.com/openai/v1"
-)
 MODEL = settings.AI_MODEL
 
 
@@ -33,6 +30,9 @@ def extract_json(text: str):
 
 def chat_completion(messages, temperature=0.7, max_tokens=4096):
     """Make a ChatGPT API call."""
+    if not settings.GROQ_API_KEY:
+        raise HTTPException(status_code=503, detail="AI provider is not configured")
+    client = openai.OpenAI(api_key=settings.GROQ_API_KEY, base_url="https://api.groq.com/openai/v1", timeout=25.0, max_retries=1)
     response = client.chat.completions.create(
         model=MODEL,
         messages=messages,

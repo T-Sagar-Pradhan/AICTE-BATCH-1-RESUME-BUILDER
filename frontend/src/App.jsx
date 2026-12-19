@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 
@@ -23,11 +24,17 @@ import Settings         from './pages/Settings'
 import AdminDashboard   from './pages/admin/AdminDashboard'
 import AdminAnalytics   from './pages/admin/AdminAnalytics'
 
+function StudioEntry() {
+  useEffect(() => { window.location.replace("/studio/index.html") }, [])
+  return <a href="/studio/index.html">Open CareerForge Studio</a>
+}
+
 function AppRoutes() {
   return (
     <Routes>
       {/* Public */}
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<StudioEntry />} />
+      <Route path="/classic" element={<Home />} />
       <Route path="/pricing" element={<Pricing />} />
 
       {/* Auth */}

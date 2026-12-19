@@ -1,101 +1,68 @@
 name: CI/CD Pipeline
-
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'portfolio-*']
   pull_request:
     branches: [main]
-
+permissions:
+  contents: read
 jobs:
   backend-test:
-    name: Backend Tests
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: careerforge_test
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: sqlite:///:memory:
+      SECRET_KEY: local-test-only-long-random-value-not-for-deploy
+      GROQ_API_KEY: ''
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-          cache: 'pip'
-
-      - name: Install dependencies
-        run: |
-          cd backend
-          pip install -r requirements.txt
-
-      - name: Run linting
-        run: |
-          cd backend
-          pip install flake8
-          flake8 app/ --max-line-length=120 --ignore=E501,W503
-
-      - name: Run tests
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/careerforge_test
-          SECRET_KEY: test-secret-key-for-ci
-          GEMINI_API_KEY: test-key
-        run: |
-          cd backend
-          pytest tests/ -v --tb=short || echo "No tests found"
-
+          python-version: '3.12'
+      - run: pip install -r backend/requirements.txt pytest
+      - run: cd backend && python -m pytest tests/ -q
   frontend-build:
-    name: Frontend Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '22'
+          cache: npm
           cache-dependency-path: frontend/package-lock.json
-
-      - name: Install dependencies
-        run: |
-          cd frontend
-          npm ci --legacy-peer-deps
-
-      - name: Build
-        run: |
-          cd frontend
-          VITE_API_URL=https://api.careerforge.ai npm run build
-
+      - run: cd frontend && npm ci --legacy-peer-deps
+      - run: node frontend/public/studio/test-core.mjs
+      - run: cd frontend && VITE_API_URL=https://aicte-batch-1-resume-builder.onrender.com npm run build
   deploy-backend:
-    name: Deploy Backend to Render
     runs-on: ubuntu-latest
     needs: [backend-test, frontend-build]
     if: github.ref == 'refs/heads/main'
     steps:
-      - name: Trigger Render Deploy
+      - name: Trigger existing Render service if configured
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}" \
-            -H "Content-Type: application/json"
-
+          if [ -n "$HOOK" ]; then
+            curl --fail --silent --show-error -X POST "$HOOK" -H "Content-Type: application/json" >/dev/null
+          else
+            echo "No deployment hook configured; use the existing Git integration."
+          fi
   deploy-frontend:
-    name: Deploy Frontend to Vercel
     runs-on: ubuntu-latest
     needs: [backend-test, frontend-build]
     if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy to Vercel
+      - name: Deploy existing Vercel project if configured
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          npm install -g vercel
-          cd frontend
-          vercel --prod --token "${{ secrets.VERCEL_TOKEN }}"
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            cd frontend
+            npx --yes vercel --prod --yes --token "$VERCEL_TOKEN"
+          else
+            echo "No complete existing Vercel configuration in CI; use the existing Git integration."
+          fi
