@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      DATABASE_URL: sqlite:///:memory:
+      DATABASE_URL: 'sqlite:///:memory:'
       SECRET_KEY: local-test-only-long-random-value-not-for-deploy
       GROQ_API_KEY: ''
     steps:
